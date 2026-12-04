@@ -13,6 +13,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "migration:run": "npm run build && node ./node_modules/typeorm/cli.js migration:run -d dist/infrastructure/database/typeorm/data-source.js",
+    "load": "npm run build && node dist/presentation/commands/load-catalog.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",
