@@ -12,4 +12,4 @@ Este plan cubre la base del repositorio. No diseña el código de las historias.
 
 ## Incrementos posteriores
 
-HU-01, HU-02, HU-03 y HU-04 se harán después, cada una en su rama, cuando este esqueleto ya esté en `main`. Este plan no define su diseño, sus endpoints ni su modelo de datos.
+HU-01 se trabajó después, en `ia/planes/carga-inicial.md`. HU-02, HU-03 y HU-04 siguen pendientes. Este plan no define su código.
