@@ -14,11 +14,19 @@ export function ProductDetailView({ id }: ProductDetailViewProps) {
   const router = useRouter();
   const { product, error, remove } = useProductDetail(id);
   const [confirming, setConfirming] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function confirmDelete(): Promise<void> {
-    await remove();
-    router.push("/productos");
-    router.refresh();
+    setDeleteError(null);
+    try {
+      await remove();
+      router.push("/productos");
+      router.refresh();
+    } catch (reason) {
+      setDeleteError(
+        reason instanceof Error ? reason.message : "No se pudo eliminar",
+      );
+    }
   }
 
   if (error) {
@@ -50,6 +58,7 @@ export function ProductDetailView({ id }: ProductDetailViewProps) {
           </div>
         ))}
       </dl>
+      {deleteError ? <p className="text-red-700">{deleteError}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Link href={`/productos/${product.id}/editar`} className="text-sm underline">
           Editar

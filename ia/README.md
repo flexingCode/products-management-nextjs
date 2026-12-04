@@ -78,7 +78,7 @@ Esa prueba contra Postgres se hizo después, sin cambiar las reglas del CSV. La 
 - Una categoría desconocida devuelve subcategorías vacías, no 404. Un id que no es numérico responde 404, igual que un id que no existe.
 - El código de subcategoría vacío que dejó la carga (id 114) no se puede usar en un alta: el campo es obligatorio.
 - Next 16 con `cacheComponents` no deja leer `params` ni `new Date()` durante el prerender. Las páginas dinámicas leen `params` dentro de `Suspense`, y la fecha por defecto se asigna en el efecto del formulario.
-- El borrado del front manda el token en el body y en la query, con `fetch`. Un `GET` de borrado sin body no debe fallar: el token de la query basta, y si no hay ninguno tampoco se valida.
+- El borrado del front usa `fetch`, no un enlace, e intenta mandar `{ token }` en el body. Chrome lanza `Request with GET/HEAD method cannot have body` y no envía la petición, así que el servicio reintenta solo con `?token=`. La API acepta las dos formas y no valida el valor. Un `GET` sin body no debe fallar.
 
 ### Qué se descartó y por qué
 

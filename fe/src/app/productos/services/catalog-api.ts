@@ -70,12 +70,19 @@ export function updateProduct(
 }
 
 export function deleteProduct(id: number): Promise<{ deleted: true }> {
-  return apiClient.request<{ deleted: true }>(
-    `/products/${id}/delete?token=${encodeURIComponent(DEV_TOKEN)}`,
-    {
-      method: "GET",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: DEV_TOKEN }),
-    },
-  );
+  const path = `/products/${id}/delete?token=${encodeURIComponent(DEV_TOKEN)}`;
+  const withBody: RequestInit = {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: DEV_TOKEN }),
+  };
+
+  // Chrome rejects a GET body before the request is sent. The API also
+  // accepts the token on the query string, so retry without the body.
+  return apiClient.request<{ deleted: true }>(path, withBody).catch((error: unknown) => {
+    if (error instanceof TypeError) {
+      return apiClient.request<{ deleted: true }>(path, { method: "GET" });
+    }
+    throw error;
+  });
 }
