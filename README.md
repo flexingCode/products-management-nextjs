@@ -1,16 +1,16 @@
 # Prueba técnica — Catálogo de productos UPC
 
-Monorepo de la prueba. La carga inicial (HU-01) y el CRUD de productos (HU-02) están en el backend y en el frontend. Todavía no hay login, JWT, roles ni logout.
+Monorepo de la prueba. La carga inicial (HU-01), el CRUD de productos (HU-02) y el login JWT (HU-03) están en el backend y en el frontend. Todavía no se ocultan los botones del manager ni hay una pantalla especial de roles (HU-04).
 
 ## Estructura
 
 | Ruta | Qué es |
 |---|---|
-| `fe/` | Next.js, React y TypeScript (App Router). Listado, detalle y formulario de productos. |
+| `fe/` | Next.js, React y TypeScript (App Router). Login, listado, detalle y formulario de productos. |
 | `be/` | NestJS y TypeScript. API del catálogo. |
 | `data/productos.csv` | CSV entregado. Lo carga `npm run load`. |
 | `docker-compose.yml` | PostgreSQL entregado, sin cambios. |
-| `ia/` | Cómo se usó IA en el esqueleto, la carga y el CRUD. |
+| `ia/` | Cómo se usó IA en el esqueleto, la carga, el CRUD y el login. |
 
 ## Base de datos
 
@@ -47,9 +47,9 @@ npm install
 npm run dev
 ```
 
-El frontend queda en el puerto **3001**. La pantalla de inicio enlaza a `/productos`.
+El frontend queda en el puerto **3001**. La pantalla de inicio enlaza a `/login`.
 
-No hay login en este paso. Las credenciales de arriba son las de PostgreSQL.
+Las credenciales de arriba son las de PostgreSQL. Las de la aplicación están en la sección de login. El secreto de prueba es `NEXT_PUBLIC_JWT_SECRET` en el `.env` de la raíz (`prueba-jwt-secret`). Next lo lee desde ahí al compilar.
 
 ## Carga inicial
 
@@ -69,9 +69,32 @@ Subcategorías: 19
 Productos: 118
 ```
 
+## Login
+
+`GET /auth/login?username=&password=` no lleva `Authorization`. El header `X-Jwt-Secret` es obligatorio: con ese valor se firma el token y, en cada petición siguiente, se valida. La API no guarda un secreto propio. Si el header falta, responde 401.
+
+La respuesta es exactamente `{ "accessToken" }`. El JWT es HMAC-SHA256 (`alg` HS256), sin `exp`. El payload trae `username` y `role` (`admin` o `manager`).
+
+La contraseña se compara en texto plano con la de la base. Un usuario que no existe y una contraseña incorrecta responden 401 con mensajes distintos: `El usuario no existe` y `La contraseña es incorrecta`.
+
+```bash
+curl -sG "http://localhost:3000/auth/login" \
+  --data-urlencode "username=admin@prueba.local" \
+  --data-urlencode "password=Admin123!" \
+  -H "X-Jwt-Secret: prueba-jwt-secret"
+```
+
+El otro usuario es `manager@prueba.local` / `Manager123!`.
+
+Los GET del catálogo (`/products`, `/products/:id`, `/categories`, `/categories/:categoryCode/subcategories`) exigen `Authorization: Bearer` y `X-Jwt-Secret`. Sin token, con un token malformado o firmado con otro secreto: 401. El manager puede leer.
+
+Crear, editar y borrar no usan Bearer. Leen `token` del body. El borrado también acepta `?token=` cuando no viene body. Ese token es el `accessToken`, no un valor fijo. Sin token o con un token inválido: 401. El rol `manager` en crear, editar o borrar: 403. El admin sí puede. `dev-token` ya no sirve.
+
+En el frontend el secreto no se pide en el formulario: sale de `NEXT_PUBLIC_JWT_SECRET` y viaja en `X-Jwt-Secret` en todas las peticiones, incluido el login. Al entrar, `accessToken` se guarda en `localStorage`. Salir lo borra y vuelve a `/login`. Sin token, las pantallas de productos redirigen al login. Los botones de alta, edición y borrado siguen visibles para el manager; la API responde 403.
+
 ## CRUD de productos
 
-La API no exige `Authorization`. Crear, editar y borrar aceptan `token` en el body y no lo validan: el login llega en la siguiente historia. Si el token no viene, la petición igual se procesa. El borrado también acepta `?token=` porque un enlace no puede mandar body. Si el body no viene, igual borra. El frontend usa `fetch` (no un enlace) e intenta mandar `{ "token": "dev-token" }` en el body. Chrome rechaza un body en GET antes de enviar la petición, así que en ese caso reintenta el mismo `fetch` solo con `?token=`. Ese valor no se guarda como sesión.
+El borrado usa `fetch`, no un enlace. Intenta mandar `{ "token": "<accessToken>" }` en el body. Chrome rechaza un body en GET antes de enviar la petición, así que reintenta el mismo `fetch` solo con `?token=` y ese mismo accessToken.
 
 CORS está abierto a cualquier origen.
 
@@ -86,48 +109,69 @@ El id de un alta lo asigna el servidor: `MAX(id) + 1`. El cliente no lo envía.
 Con Postgres y la carga ya aplicada, y la API en el puerto 3000:
 
 ```bash
+TOKEN=$(curl -sG "http://localhost:3000/auth/login" \
+  --data-urlencode "username=admin@prueba.local" \
+  --data-urlencode "password=Admin123!" \
+  -H "X-Jwt-Secret: prueba-jwt-secret" | python3 -c 'import json,sys; print(json.load(sys.stdin)["accessToken"])')
+
 # Listado
-curl -s http://localhost:3000/products
+curl -s http://localhost:3000/products \
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -H "Authorization: Bearer $TOKEN"
 
 # Detalle
-curl -s http://localhost:3000/products/1
+curl -s http://localhost:3000/products/1 \
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -H "Authorization: Bearer $TOKEN"
 
 # Id inexistente → 404
-curl -s -i http://localhost:3000/products/999999
+curl -s -i http://localhost:3000/products/999999 \
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -H "Authorization: Bearer $TOKEN"
 
-# Alta válida → 201
+# Alta válida → 201. $TOKEN es el accessToken del admin.
 curl -s -i -X POST http://localhost:3000/products \
   -H 'Content-Type: application/json' \
-  -d '{"token":"dev-token","upcCode":"999999999991","upcDescription":"Prueba CRUD","categoryCode":"BEB","subCategoryCode":"BEB-JUG","dateAdded":"2026-12-04T19:00:00.000Z","updatedDate":"2026-12-04T19:00:00.000Z","addedBy":"dev","modifiedBy":"dev"}'
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -d "{\"token\":\"$TOKEN\",\"upcCode\":\"999999999991\",\"upcDescription\":\"Prueba CRUD\",\"categoryCode\":\"BEB\",\"subCategoryCode\":\"BEB-JUG\",\"dateAdded\":\"2026-12-04T19:00:00.000Z\",\"updatedDate\":\"2026-12-04T19:00:00.000Z\",\"addedBy\":\"dev\",\"modifiedBy\":\"dev\"}"
 
 # Sin un obligatorio → 400 e indica el campo
 curl -s -i -X POST http://localhost:3000/products \
   -H 'Content-Type: application/json' \
-  -d '{"token":"dev-token","categoryCode":"BEB","subCategoryCode":"BEB-JUG"}'
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -d "{\"token\":\"$TOKEN\",\"categoryCode\":\"BEB\",\"subCategoryCode\":\"BEB-JUG\"}"
 
 # UPC ya usado (ids 9 y 101) → 400
 curl -s -i -X POST http://localhost:3000/products \
   -H 'Content-Type: application/json' \
-  -d '{"token":"dev-token","upcCode":"731135748917","categoryCode":"BEB","subCategoryCode":"BEB-JUG"}'
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -d "{\"token\":\"$TOKEN\",\"upcCode\":\"731135748917\",\"categoryCode\":\"BEB\",\"subCategoryCode\":\"BEB-JUG\"}"
 
 # Subcategoría de otra categoría → 400
 curl -s -i -X POST http://localhost:3000/products \
   -H 'Content-Type: application/json' \
-  -d '{"token":"dev-token","upcCode":"999999999992","categoryCode":"BEB","subCategoryCode":"LAC-LEC"}'
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -d "{\"token\":\"$TOKEN\",\"upcCode\":\"999999999992\",\"categoryCode\":\"BEB\",\"subCategoryCode\":\"LAC-LEC\"}"
 
 # Edición (cambia el id por el que devolvió el alta)
 curl -s -i -X PUT http://localhost:3000/products/119 \
   -H 'Content-Type: application/json' \
-  -d '{"token":"dev-token","upcCode":"999999999991","upcDescription":"Prueba editada","categoryCode":"BEB","subCategoryCode":"BEB-JUG","dateAdded":"2026-12-04T19:00:00.000Z","updatedDate":"2026-12-04T19:05:00.000Z","addedBy":"dev","modifiedBy":"dev"}'
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -d "{\"token\":\"$TOKEN\",\"upcCode\":\"999999999991\",\"upcDescription\":\"Prueba editada\",\"categoryCode\":\"BEB\",\"subCategoryCode\":\"BEB-JUG\",\"dateAdded\":\"2026-12-04T19:00:00.000Z\",\"updatedDate\":\"2026-12-04T19:05:00.000Z\",\"addedBy\":\"dev\",\"modifiedBy\":\"dev\"}"
 
-# Borrado. El front usa fetch, no un enlace, y manda el token en el body y en la query.
-curl -s -i -X GET 'http://localhost:3000/products/119/delete?token=dev-token' \
+# Borrado. El front usa fetch, no un enlace, y manda el accessToken en el body y en la query.
+curl -s -i -X GET "http://localhost:3000/products/119/delete?token=$TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"token":"dev-token"}'
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -d "{\"token\":\"$TOKEN\"}"
 
 # Categorías y subcategorías, solo lectura
-curl -s http://localhost:3000/categories
-curl -s http://localhost:3000/categories/BEB/subcategories
+curl -s http://localhost:3000/categories \
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -H "Authorization: Bearer $TOKEN"
+curl -s http://localhost:3000/categories/BEB/subcategories \
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 Una segunda lectura de `GET /products` debe mostrar el alta y, después del borrado, ya no debe incluirlo. Editar el producto 9 conservando `731135748917` no choca con el 101. Cambiar otro producto a ese código sí responde 400.
@@ -145,12 +189,12 @@ Un error no previsto responde 500 con `message` (el mensaje técnico) y `detail`
 - La descripción del id 118 trae una coma sin comillas (`Cereal Maíz Azucarado 500g, Pack 2`). Se reconstruye esa descripción para no perder el UPC `930103105183`. La coma entre comillas del id 109 se respeta.
 - `2026-02-30` (id 115) no existe: `date_added` queda NULL. `15/03/2026 10:00` (id 116) se guarda como `2026-03-15T10:00:00Z`. El resto de fechas válidas se guardan en UTC.
 - Si la misma subcategoría aparece con categorías distintas, queda la última categoría no vacía. `LAC-LEC` queda en `LAC`. El id 114 no trae subcategoría: se guarda con código vacío, dentro de `SNK`. `lac` y `lac-yog` no se convierten a mayúsculas. Un alta o una edición no aceptan ese código vacío: `subCategoryCode` es obligatorio.
-- La contraseña de los usuarios queda en texto plano, porque el enunciado pide poder leerla en la base. No hay login en este paso.
+- La contraseña de los usuarios queda en texto plano, porque el enunciado pide poder leerla en la base. El login compara esa cadena tal cual.
 - El listado incluye `id` además de los campos pedidos, para poder abrir el detalle desde el frontend. La categoría y la subcategoría se muestran por su código: el CSV no trae nombres.
 
 ## Usuarios de acceso
 
-Los crea la misma carga. Esta historia no inicia sesión con ellos.
+Los crea la misma carga. El login los usa así.
 
 | Correo | Contraseña | Rol |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Uso de IA
 
-Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01) y el CRUD de productos (HU-02).
+Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02) y el login JWT (HU-03).
 
 ## Qué se aceptó
 
@@ -85,4 +85,31 @@ Esa prueba contra Postgres se hizo después, sin cambiar las reglas del CSV. La 
 - Validar el token o exigir `Authorization`: el CRUD no se podría probar, y el login es otra historia.
 - Un índice único en `upc_code`: los ids 9 y 101 no entrarían.
 - Guardar `dev-token` en `localStorage` o en Zustand: no es una sesión.
-- Login, JWT, roles y logout.
+- Login, JWT, roles y logout. Llegaron en HU-03.
+
+## HU-03 — login JWT
+
+### Qué se aceptó
+
+- `GET /auth/login` con usuario y contraseña en la query, sin Bearer. El header `X-Jwt-Secret` firma el token y también lo valida en las peticiones siguientes. La API no tiene un secreto propio.
+- JWT HMAC-SHA256, `alg` HS256, sin `exp`. El payload es `username` y `role`.
+- Contraseña en texto plano. 401 distinto si el usuario no existe o si la contraseña no coincide.
+- Los GET del catálogo usan `Authorization: Bearer`. Crear, editar y borrar usan el `accessToken` en `token` del body. El borrado también acepta `?token=` si no viene body.
+- El manager puede leer y recibe 403 si crea, edita o elimina. El admin sí escribe.
+- En el front, `accessToken` queda en `localStorage`. Sin token, el catálogo vuelve al login. Salir borra la clave. El secreto sale de `NEXT_PUBLIC_JWT_SECRET` y no se pide en el formulario.
+- Los botones de escribir siguen visibles para el manager. Ocultarlos es HU-04.
+
+### Qué se cambió
+
+- `dev-token` deja de aceptarse. Un alta sin token ahora es 401.
+- El payload usa `username` (el correo) y `role`. El encargo no fijó los nombres de los claims.
+- Un token que traiga `exp` se rechaza: esta historia no implementa caducidad.
+- Next no lee el `.env` de la raíz por su cuenta. `fe/next.config.ts` lo carga para que `NEXT_PUBLIC_JWT_SECRET` entre al bundle. El valor de prueba es `prueba-jwt-secret`, en `.env` y `.env.example`.
+- Chrome sigue sin poder mandar un body en un `fetch` GET. El reintento usa el accessToken en la query, no un valor fijo.
+
+### Qué se descartó y por qué
+
+- Un secreto fijo dentro de la API: cada request trae el suyo.
+- `exp`, refresh token y guardar el secreto en el formulario.
+- Ocultar alta, edición o borrado cuando el rol es manager, y una pantalla distinta por rol. Eso es HU-04.
+- Hashear la contraseña. Sigue en texto plano.

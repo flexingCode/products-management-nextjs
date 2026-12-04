@@ -26,7 +26,12 @@ export class ApiClient {
   }
 
   request<T>(path: string, init?: RequestInit): Promise<T> {
-    return fetch(`${this.options.baseUrl}${path}`, init).then(async (response) => {
+    const headers = new Headers(init?.headers);
+    const secret = process.env.NEXT_PUBLIC_JWT_SECRET;
+    if (secret) {
+      headers.set("X-Jwt-Secret", secret);
+    }
+    return fetch(`${this.options.baseUrl}${path}`, { ...init, headers }).then(async (response) => {
       const payload = (await response.json().catch(() => null)) as
         | (T & ErrorPayload)
         | null;

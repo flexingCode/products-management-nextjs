@@ -9,12 +9,13 @@ import { ListSubcategoriesUseCase } from '../application/use-cases/list-subcateg
 import { UpdateProductUseCase } from '../application/use-cases/update-product.use-case';
 import { TypeOrmCategoryQuery } from '../infrastructure/database/typeorm/typeorm-category.query';
 import { TypeOrmProductRepository } from '../infrastructure/database/typeorm/typeorm-product.repository';
+import { AuthModule } from './auth.module';
 import { CategoriesController } from './controllers/categories.controller';
 import { ProductsController } from './controllers/products.controller';
 import { DatabaseModule } from './database.module';
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, AuthModule],
   controllers: [ProductsController, CategoriesController],
   providers: [
     {

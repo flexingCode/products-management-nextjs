@@ -1,6 +1,5 @@
 import { apiClient } from "@/services/api-client";
-
-export const DEV_TOKEN = "dev-token";
+import { readAccessToken } from "@/services/session";
 
 export type ProductSummary = {
   id: number;
@@ -32,21 +31,33 @@ export type ProductWrite = {
   modifiedBy: string;
 };
 
+function bearer(): HeadersInit {
+  const token = readAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function accessToken(): string {
+  return readAccessToken() ?? "";
+}
+
 export function listProducts(): Promise<ProductSummary[]> {
-  return apiClient.get<ProductSummary[]>("/products");
+  return apiClient.request<ProductSummary[]>("/products", { headers: bearer() });
 }
 
 export function getProduct(id: number): Promise<ProductDetail> {
-  return apiClient.get<ProductDetail>(`/products/${id}`);
+  return apiClient.request<ProductDetail>(`/products/${id}`, {
+    headers: bearer(),
+  });
 }
 
 export function listCategories(): Promise<CodeOption[]> {
-  return apiClient.get<CodeOption[]>("/categories");
+  return apiClient.request<CodeOption[]>("/categories", { headers: bearer() });
 }
 
 export function listSubcategories(categoryCode: string): Promise<CodeOption[]> {
-  return apiClient.get<CodeOption[]>(
+  return apiClient.request<CodeOption[]>(
     `/categories/${encodeURIComponent(categoryCode)}/subcategories`,
+    { headers: bearer() },
   );
 }
 
@@ -54,7 +65,7 @@ export function createProduct(input: ProductWrite): Promise<ProductDetail> {
   return apiClient.request<ProductDetail>("/products", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...input, token: DEV_TOKEN }),
+    body: JSON.stringify({ ...input, token: accessToken() }),
   });
 }
 
@@ -65,16 +76,17 @@ export function updateProduct(
   return apiClient.request<ProductDetail>(`/products/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...input, token: DEV_TOKEN }),
+    body: JSON.stringify({ ...input, token: accessToken() }),
   });
 }
 
 export function deleteProduct(id: number): Promise<{ deleted: true }> {
-  const path = `/products/${id}/delete?token=${encodeURIComponent(DEV_TOKEN)}`;
+  const token = accessToken();
+  const path = `/products/${id}/delete?token=${encodeURIComponent(token)}`;
   const withBody: RequestInit = {
     method: "GET",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: DEV_TOKEN }),
+    body: JSON.stringify({ token }),
   };
 
   // Chrome rejects a GET body before the request is sent. The API also
