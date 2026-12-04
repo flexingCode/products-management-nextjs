@@ -10,7 +10,16 @@ import { AppDataSource } from '../infrastructure/database/typeorm/data-source';
       useFactory: async (): Promise<DataSource> => {
         loadRootEnv();
         if (!AppDataSource.isInitialized) {
-          await AppDataSource.initialize();
+          try {
+            await AppDataSource.initialize();
+          } catch (error) {
+            // The process must stay up so GET /health can report the database.
+            const message =
+              error instanceof Error
+                ? error.message
+                : 'Database connection failed';
+            console.error(`Database connection failed: ${message}`);
+          }
         }
         return AppDataSource;
       },
