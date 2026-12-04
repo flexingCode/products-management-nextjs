@@ -5,9 +5,20 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import { useCanWrite } from "../hooks/use-access-role";
 import { useProductList } from "../hooks/use-product-list";
+import { ProductPagination } from "./product-pagination";
 
 export function ProductList() {
-  const { products, error, loading, remove } = useProductList();
+  const {
+    products,
+    page,
+    pageSize,
+    total,
+    totalPages,
+    error,
+    loading,
+    setPage,
+    remove,
+  } = useProductList();
   const canWrite = useCanWrite();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -24,7 +35,7 @@ export function ProductList() {
     }
   }
 
-  if (loading) {
+  if (loading && products.length === 0) {
     return <p className="text-zinc-600">Cargando productos…</p>;
   }
 
@@ -32,6 +43,7 @@ export function ProductList() {
     <div className="flex flex-col gap-4">
       {error ? <p className="text-red-700">{error}</p> : null}
       {deleteError ? <p className="text-red-700">{deleteError}</p> : null}
+      {loading ? <p className="text-zinc-600">Cargando productos…</p> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <thead>
@@ -99,6 +111,14 @@ export function ProductList() {
           </tbody>
         </table>
       </div>
+      <ProductPagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        pageSize={pageSize}
+        disabled={loading}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

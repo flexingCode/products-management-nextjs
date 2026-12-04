@@ -31,6 +31,14 @@ export type ProductWrite = {
   modifiedBy: string;
 };
 
+export type ProductPage = {
+  items: ProductSummary[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
 function bearer(): HeadersInit {
   const token = readAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -42,6 +50,19 @@ function accessToken(): string {
 
 export function listProducts(): Promise<ProductSummary[]> {
   return apiClient.request<ProductSummary[]>("/products", { headers: bearer() });
+}
+
+export function listProductPage(
+  page: number,
+  limit: number,
+): Promise<ProductPage> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  return apiClient.request<ProductPage>(`/products?${params.toString()}`, {
+    headers: bearer(),
+  });
 }
 
 export function getProduct(id: number): Promise<ProductDetail> {
