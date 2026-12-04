@@ -6,6 +6,7 @@ import { AppModule } from './presentation/app.module';
 async function bootstrap(): Promise<void> {
   loadRootEnv();
   const app = await NestFactory.create(AppModule);
+  app.enableCors({ origin: '*' });
   const config = new EnvConfig();
   await app.listen(config.port);
 }
