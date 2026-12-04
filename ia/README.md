@@ -1,6 +1,6 @@
 # Uso de IA
 
-Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02), el login JWT (HU-03) y la consulta del manager (HU-04).
+Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02), el login JWT (HU-03), la consulta del manager (HU-04) y las pruebas de negocio (HU-E1).
 
 ## Qué se aceptó
 
@@ -134,4 +134,27 @@ Esa prueba contra Postgres se hizo después, sin cambiar las reglas del CSV. La 
 
 - Un endpoint de perfil o de rol: el payload del JWT ya trae `role`.
 - Ocultar los controles con `hidden` o clases: seguirían en el HTML.
-- Tests nuevos de Jest o un `/health`. No son esta historia.
+- Tests nuevos de Jest o un `/health`. No son esta historia. Las pruebas de negocio llegaron en HU-E1.
+
+## HU-E1 — pruebas de negocio
+
+### Qué se aceptó
+
+- Jest en el backend, sobre casos de uso y puertos en memoria. `npm test` no abre Postgres.
+- Obligatorios `upcCode`, `categoryCode` y `subCategoryCode` al crear y al editar.
+- UPC único al crear y al cambiar el código. Un producto puede conservar el suyo, también si otro id ya comparte ese UPC (9 y 101).
+- Subcategoría de otra categoría, en alta y en edición.
+- Login: usuario inexistente y contraseña incorrecta son errores distintos. Credenciales buenas firman HS256, sin `exp`, con el rol. Sin secreto falla.
+- Sin token o con token inválido no pasa. El manager consulta y no escribe. El admin escribe.
+- Las pruebas de la carga inicial se dejaron.
+
+### Qué se cambió
+
+- Nada del comportamiento de la API. Las reglas ya estaban en los casos de uso; estas pruebas las nombran una por una.
+- El comando quedó en el README: desde `be/`, `npm test`.
+
+### Qué se descartó y por qué
+
+- Postgres, Supertest contra la API levantada y un endpoint `/health`.
+- Borrar o reescribir las pruebas de la carga.
+- HU-E2.

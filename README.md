@@ -1,6 +1,6 @@
 # Prueba técnica — Catálogo de productos UPC
 
-Monorepo de la prueba. La carga inicial (HU-01), el CRUD (HU-02), el login JWT (HU-03) y la consulta del manager (HU-04) están en el backend y en el frontend.
+Monorepo de la prueba. La carga inicial (HU-01), el CRUD (HU-02), el login JWT (HU-03), la consulta del manager (HU-04) y las pruebas de negocio (HU-E1) están en el backend y en el frontend.
 
 ## Estructura
 
@@ -39,6 +39,12 @@ npm run start:dev
 ```
 
 La API escucha en el puerto **3000** (`PORT`). `GET /` responde que está en línea.
+
+Las pruebas de negocio no necesitan Postgres. Desde `be/`:
+
+```bash
+npm test
+```
 
 Desde `fe/`:
 
