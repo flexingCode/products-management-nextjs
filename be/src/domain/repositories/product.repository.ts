@@ -3,6 +3,8 @@ import type { ProductView } from '../entities/product-view';
 
 export interface ProductRepository {
   list(): Promise<ProductView[]>;
+  listPage(offset: number, limit: number): Promise<ProductView[]>;
+  count(): Promise<number>;
   findById(id: number): Promise<ProductView | null>;
   findIdsByUpc(upcCode: string): Promise<number[]>;
   nextId(): Promise<number>;

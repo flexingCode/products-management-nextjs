@@ -34,6 +34,18 @@ class MemoryProducts implements ProductRepository {
     return Promise.resolve([...this.rows.values()]);
   }
 
+  listPage(offset: number, limit: number): Promise<ProductView[]> {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .sort((left, right) => left.id - right.id)
+        .slice(offset, offset + limit),
+    );
+  }
+
+  count(): Promise<number> {
+    return Promise.resolve(this.rows.size);
+  }
+
   findById(id: number): Promise<ProductView | null> {
     return Promise.resolve(this.rows.get(id) ?? null);
   }
