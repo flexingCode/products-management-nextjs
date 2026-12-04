@@ -71,7 +71,7 @@ Productos: 118
 
 ## CRUD de productos
 
-La API no exige `Authorization`. Crear, editar y borrar aceptan `token` en el body y no lo validan: el login llega en la siguiente historia. Si el token no viene, la petición igual se procesa. El borrado también acepta `?token=` porque un enlace no puede mandar body. El frontend manda los dos, con el valor fijo `dev-token`. Ese valor no se guarda como sesión.
+La API no exige `Authorization`. Crear, editar y borrar aceptan `token` en el body y no lo validan: el login llega en la siguiente historia. Si el token no viene, la petición igual se procesa. El borrado también acepta `?token=` porque un enlace no puede mandar body. Si el body no viene, igual borra. El frontend manda los dos, con el valor fijo `dev-token`. Ese valor no se guarda como sesión.
 
 CORS está abierto a cualquier origen.
 

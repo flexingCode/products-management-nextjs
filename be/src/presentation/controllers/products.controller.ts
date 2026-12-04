@@ -53,10 +53,10 @@ export class ProductsController {
   @Get(':id/delete')
   async remove(
     @Param('id') id: string,
-    @Body() body: ProductBody,
+    @Body() body: ProductBody | undefined,
     @Query('token') token: string | undefined,
   ): Promise<{ deleted: true }> {
-    void body.token;
+    void body?.token;
     void token;
     await this.deleteProduct.execute(parseId(id));
     return { deleted: true };
