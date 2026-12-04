@@ -1,6 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import { DataSource } from 'typeorm';
-import type { User } from '../../../domain/entities/user';
+import { User, type UserRole } from '../../../domain/entities/user';
 import type { UserRepository } from '../../../domain/repositories/user.repository';
 
 export class TypeOrmUserRepository implements UserRepository {
@@ -27,4 +27,41 @@ export class TypeOrmUserRepository implements UserRepository {
       ),
     );
   }
+
+  async findByEmail(email: string): Promise<User | null> {
+    const result: unknown = await this.dataSource.query(
+      `SELECT email, password, role FROM users WHERE email = $1`,
+      [email],
+    );
+    const row = rowsOf<UserRow>(result)[0];
+    if (!row || !isRole(row.role)) {
+      return null;
+    }
+    return new User(row.email, row.password, row.role);
+  }
+}
+
+type UserRow = {
+  email: string;
+  password: string;
+  role: string;
+};
+
+function isRole(value: string): value is UserRole {
+  return value === 'admin' || value === 'manager';
+}
+
+function rowsOf<T>(result: unknown): T[] {
+  if (Array.isArray(result)) {
+    return result as T[];
+  }
+  if (
+    result &&
+    typeof result === 'object' &&
+    'records' in result &&
+    Array.isArray(result.records)
+  ) {
+    return result.records as T[];
+  }
+  return [];
 }
