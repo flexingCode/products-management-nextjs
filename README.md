@@ -61,7 +61,7 @@ npm run migration:run
 npm run load
 ```
 
-`npm run load` lee `data/productos.csv` y hace upsert. Se puede ejecutar otra vez: no duplica filas. Imprime:
+`npm run load` lee `data/productos.csv`, hace upsert del catálogo y deja los dos usuarios de acceso. Se puede ejecutar otra vez: no duplica filas. Imprime:
 
 ```text
 Categorías: 6
@@ -78,4 +78,14 @@ Productos: 118
 - La descripción del id 118 trae una coma sin comillas (`Cereal Maíz Azucarado 500g, Pack 2`). Se reconstruye esa descripción para no perder el UPC `930103105183`. La coma entre comillas del id 109 se respeta.
 - `2026-02-30` (id 115) no existe: `date_added` queda NULL. `15/03/2026 10:00` (id 116) se guarda como `2026-03-15T10:00:00Z`. El resto de fechas válidas se guardan en UTC.
 - Si la misma subcategoría aparece con categorías distintas, queda la última categoría no vacía. `LAC-LEC` queda en `LAC`. El id 114 no trae subcategoría: se guarda con código vacío, dentro de `SNK`. `lac` y `lac-yog` no se convierten a mayúsculas.
+- La contraseña de los usuarios queda en texto plano, porque el enunciado pide poder leerla en la base. No hay login en este paso.
+
+## Usuarios de acceso
+
+Los crea la misma carga:
+
+| Correo | Contraseña | Rol |
+|---|---|---|
+| `admin@prueba.local` | `Admin123!` | admin |
+| `manager@prueba.local` | `Manager123!` | manager |
 
