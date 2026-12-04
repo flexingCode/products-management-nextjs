@@ -1,6 +1,6 @@
 # Uso de IA
 
-Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02), el login JWT (HU-03), la consulta del manager (HU-04) y las pruebas de negocio (HU-E1).
+Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02), el login JWT (HU-03), la consulta del manager (HU-04), las pruebas de negocio (HU-E1) y la salud de la API (HU-E2).
 
 ## Qué se aceptó
 
@@ -158,3 +158,24 @@ Esa prueba contra Postgres se hizo después, sin cambiar las reglas del CSV. La 
 - Postgres, Supertest contra la API levantada y un endpoint `/health`.
 - Borrar o reescribir las pruebas de la carga.
 - HU-E2.
+
+## HU-E2 — salud de la API
+
+### Qué se aceptó
+
+- `GET /health` sin token y sin `X-Jwt-Secret`. No queda detrás del JWT. El resto de endpoints no cambia.
+- El JSON separa el estado de la API y el de PostgreSQL: `{ "api": "up", "database": "up" }` con 200, o `{ "api": "up", "database": "down" }` con 503.
+- Si la base no responde, el proceso arranca igual y `/health` devuelve cuerpo. La comprobación hace `SELECT 1` y atrapa el fallo.
+- El `docker-compose.yml` gana un servicio `api` en el puerto 3000. La imagen construye `be/`. Depende de `db` healthy. El healthcheck llama a `GET /health`. El servicio `db` y su healthcheck no se tocaron. El frontend no entra en el compose.
+
+### Qué se cambió
+
+- El arranque ya no tumba el proceso si PostgreSQL no acepta la conexión. Antes `DataSource.initialize()` abortaba Nest y `/health` no podía contestar. Con la base arriba el arranque sigue igual.
+- `up` y `down` son los valores del JSON. El encargo no fijó los nombres de los campos.
+
+### Qué se descartó y por qué
+
+- Proteger `/health` con JWT o con `X-Jwt-Secret`.
+- Cambiar el servicio `db`, su healthcheck o los datos del volumen.
+- Meter el frontend en el compose.
+- Publicar el repositorio.

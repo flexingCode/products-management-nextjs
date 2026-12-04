@@ -1,6 +1,6 @@
 # Prueba técnica — Catálogo de productos UPC
 
-Monorepo de la prueba. La carga inicial (HU-01), el CRUD (HU-02), el login JWT (HU-03), la consulta del manager (HU-04) y las pruebas de negocio (HU-E1) están en el backend y en el frontend.
+Monorepo de la prueba. La carga inicial (HU-01), el CRUD (HU-02), el login JWT (HU-03) y la consulta del manager (HU-04) están en el backend y en el frontend. Las pruebas de negocio (HU-E1) y la salud de la API (HU-E2) están en el backend.
 
 ## Estructura
 
@@ -9,8 +9,8 @@ Monorepo de la prueba. La carga inicial (HU-01), el CRUD (HU-02), el login JWT (
 | `fe/` | Next.js, React y TypeScript (App Router). Login, listado, detalle y formulario de productos. |
 | `be/` | NestJS y TypeScript. API del catálogo. |
 | `data/productos.csv` | CSV entregado. Lo carga `npm run load`. |
-| `docker-compose.yml` | PostgreSQL entregado, sin cambios. |
-| `ia/` | Cómo se usó IA en el esqueleto, la carga, el CRUD, el login y la consulta. |
+| `docker-compose.yml` | PostgreSQL entregado. El servicio `db` no cambia. El servicio `api` construye el backend. |
+| `ia/` | Cómo se usó IA en el esqueleto, la carga, el CRUD, el login, la consulta, las pruebas y la salud. |
 
 ## Base de datos
 
@@ -38,7 +38,9 @@ npm install
 npm run start:dev
 ```
 
-La API escucha en el puerto **3000** (`PORT`). `GET /` responde que está en línea.
+La API escucha en el puerto **3000** (`PORT`). `GET /` responde que está en línea. `GET /health` no pide token: dice por separado si la API y PostgreSQL están bien. El detalle está en la sección de salud.
+
+No ocupes el puerto 3000 con `npm run start:dev` y con el servicio `api` del compose a la vez.
 
 Las pruebas de negocio no necesitan Postgres. Desde `be/`:
 
@@ -53,7 +55,34 @@ npm install
 npm run dev
 ```
 
-El frontend queda en el puerto **3001**. La pantalla de inicio enlaza a `/login`.
+El frontend queda en el puerto **3001**. La pantalla de inicio enlaza a `/login`. Este paso no mete el frontend en el compose.
+
+## Salud de la API
+
+`GET /health` no lleva token ni `X-Jwt-Secret`. No está protegido con JWT. El resto de endpoints no cambia.
+
+La respuesta separa el estado de la API y el de la conexión a PostgreSQL. Si la base responde, los dos quedan bien y el código es 200:
+
+```json
+{ "api": "up", "database": "up" }
+```
+
+Si la base no responde, el proceso sigue en pie y contesta un JSON (no se cae sin cuerpo). La API queda `up` y la base `down`. El código es 503:
+
+```json
+{ "api": "up", "database": "down" }
+```
+
+```bash
+curl -s -D - http://localhost:3000/health
+```
+
+El servicio `api` publica el puerto 3000, construye `be/Dockerfile` y espera a que `db` esté healthy. Su healthcheck llama a `GET /health` dentro del contenedor: 200 lo deja healthy y 503 no. El servicio `db` y su healthcheck no cambian. Dentro del contenedor la cadena usa el host `db`, no `localhost`.
+
+```bash
+docker compose up -d --build api
+docker inspect --format '{{.State.Health.Status}}' prueba-upc-api
+```
 
 Las credenciales de arriba son las de PostgreSQL. Las de la aplicación están en la sección de login. El secreto de prueba es `NEXT_PUBLIC_JWT_SECRET` en el `.env` de la raíz (`prueba-jwt-secret`). Next lo lee desde ahí al compilar.
 

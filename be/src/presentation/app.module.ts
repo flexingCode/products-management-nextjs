@@ -5,9 +5,10 @@ import { RootController } from './controllers/root.controller';
 import { AuthModule } from './auth.module';
 import { CatalogModule } from './catalog.module';
 import { TechnicalExceptionFilter } from './filters/technical-exception.filter';
+import { HealthModule } from './health.module';
 
 @Module({
-  imports: [AuthModule, CatalogModule],
+  imports: [AuthModule, CatalogModule, HealthModule],
   controllers: [RootController],
   providers: [
     {
