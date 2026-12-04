@@ -15,6 +15,14 @@ export type ProductDetailDto = ProductSummaryDto & {
   modifiedBy: string;
 };
 
+export type ProductPageDto = {
+  items: ProductSummaryDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
 export function toProductSummary(product: ProductView): ProductSummaryDto {
   return {
     id: product.id,

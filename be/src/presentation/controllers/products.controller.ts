@@ -27,6 +27,7 @@ import {
   toProductDetail,
   toProductSummary,
   type ProductDetailDto,
+  type ProductPageDto,
   type ProductSummaryDto,
 } from '../dto/product-response';
 
@@ -49,10 +50,27 @@ export class ProductsController {
   async list(
     @Headers('x-jwt-secret') secret: string | string[] | undefined,
     @Headers('authorization') authorization: string | string[] | undefined,
-  ): Promise<ProductSummaryDto[]> {
+    @Query('page') page: string | string[] | undefined,
+    @Query('limit') limit: string | string[] | undefined,
+  ): Promise<ProductSummaryDto[] | ProductPageDto> {
     this.authorize.read(readBearer(authorization), readJwtSecret(secret));
-    const products = await this.listProducts.execute();
-    return products.map(toProductSummary);
+    const pageValue = firstQuery(page);
+    const limitValue = firstQuery(limit);
+    if (pageValue === undefined && limitValue === undefined) {
+      const products = await this.listProducts.execute();
+      return products.map(toProductSummary);
+    }
+    const result = await this.listProducts.executePage({
+      page: pageValue,
+      limit: limitValue,
+    });
+    return {
+      items: result.items.map(toProductSummary),
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      totalPages: result.totalPages,
+    };
   }
 
   @Post()
@@ -109,6 +127,13 @@ function parseId(id: string): number {
     throw new ProductNotFoundError(id);
   }
   return Number(id);
+}
+
+function firstQuery(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return value;
 }
 
 function toWrite(body: ProductBody): RawProductWrite {

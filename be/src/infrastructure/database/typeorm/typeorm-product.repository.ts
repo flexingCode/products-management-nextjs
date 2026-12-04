@@ -30,6 +30,29 @@ export class TypeOrmProductRepository implements ProductRepository {
     return rowsOf<ProductRow>(result).map(toView);
   }
 
+  async listPage(offset: number, limit: number): Promise<ProductView[]> {
+    const result = await this.dataSource.query(
+      `
+      SELECT p.id, p.upc_code::text AS upc_code, p.upc_description,
+             s.category_code, p.subcategory_code,
+             p.date_added, p.updated_date, p.added_by, p.modified_by
+      FROM products p
+      INNER JOIN subcategories s ON s.code = p.subcategory_code
+      ORDER BY p.id
+      LIMIT $1 OFFSET $2
+      `,
+      [limit, offset],
+    );
+    return rowsOf<ProductRow>(result).map(toView);
+  }
+
+  async count(): Promise<number> {
+    const result = await this.dataSource.query(
+      `SELECT COUNT(*)::int AS total FROM products`,
+    );
+    return Number(rowsOf<{ total: number }>(result)[0]?.total ?? 0);
+  }
+
   async findById(id: number): Promise<ProductView | null> {
     const result = await this.dataSource.query(
       `
