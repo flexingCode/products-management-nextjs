@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -11,11 +12,17 @@ import {
 } from '@nestjs/common';
 import type { RawProductWrite } from '../../application/product-write';
 import { ProductNotFoundError } from '../../domain/errors/catalog-errors';
+import { AuthorizeUseCase } from '../../application/use-cases/authorize.use-case';
 import { CreateProductUseCase } from '../../application/use-cases/create-product.use-case';
 import { DeleteProductUseCase } from '../../application/use-cases/delete-product.use-case';
 import { GetProductUseCase } from '../../application/use-cases/get-product.use-case';
 import { ListProductsUseCase } from '../../application/use-cases/list-products.use-case';
 import { UpdateProductUseCase } from '../../application/use-cases/update-product.use-case';
+import {
+  readBearer,
+  readJwtSecret,
+  readWriteToken,
+} from '../auth/read-request-auth';
 import {
   toProductDetail,
   toProductSummary,
@@ -35,17 +42,26 @@ export class ProductsController {
     private readonly createProduct: CreateProductUseCase,
     private readonly updateProduct: UpdateProductUseCase,
     private readonly deleteProduct: DeleteProductUseCase,
+    private readonly authorize: AuthorizeUseCase,
   ) {}
 
   @Get()
-  async list(): Promise<ProductSummaryDto[]> {
+  async list(
+    @Headers('x-jwt-secret') secret: string | string[] | undefined,
+    @Headers('authorization') authorization: string | string[] | undefined,
+  ): Promise<ProductSummaryDto[]> {
+    this.authorize.read(readBearer(authorization), readJwtSecret(secret));
     const products = await this.listProducts.execute();
     return products.map(toProductSummary);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() body: ProductBody): Promise<ProductDetailDto> {
+  async create(
+    @Headers('x-jwt-secret') secret: string | string[] | undefined,
+    @Body() body: ProductBody,
+  ): Promise<ProductDetailDto> {
+    this.authorize.write(readWriteToken(body?.token), readJwtSecret(secret));
     const product = await this.createProduct.execute(toWrite(body));
     return toProductDetail(product);
   }
@@ -53,17 +69,25 @@ export class ProductsController {
   @Get(':id/delete')
   async remove(
     @Param('id') id: string,
+    @Headers('x-jwt-secret') secret: string | string[] | undefined,
     @Body() body: ProductBody | undefined,
-    @Query('token') token: string | undefined,
+    @Query('token') token: string | string[] | undefined,
   ): Promise<{ deleted: true }> {
-    void body?.token;
-    void token;
+    this.authorize.write(
+      readWriteToken(body?.token, token),
+      readJwtSecret(secret),
+    );
     await this.deleteProduct.execute(parseId(id));
     return { deleted: true };
   }
 
   @Get(':id')
-  async detail(@Param('id') id: string): Promise<ProductDetailDto> {
+  async detail(
+    @Param('id') id: string,
+    @Headers('x-jwt-secret') secret: string | string[] | undefined,
+    @Headers('authorization') authorization: string | string[] | undefined,
+  ): Promise<ProductDetailDto> {
+    this.authorize.read(readBearer(authorization), readJwtSecret(secret));
     const product = await this.getProduct.execute(parseId(id));
     return toProductDetail(product);
   }
@@ -71,8 +95,10 @@ export class ProductsController {
   @Put(':id')
   async update(
     @Param('id') id: string,
+    @Headers('x-jwt-secret') secret: string | string[] | undefined,
     @Body() body: ProductBody,
   ): Promise<ProductDetailDto> {
+    this.authorize.write(readWriteToken(body?.token), readJwtSecret(secret));
     const product = await this.updateProduct.execute(parseId(id), toWrite(body));
     return toProductDetail(product);
   }

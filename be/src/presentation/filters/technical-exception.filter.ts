@@ -6,6 +6,13 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
+  InvalidAccessTokenError,
+  ManagerWriteForbiddenError,
+  MissingJwtSecretError,
+  UnknownUserError,
+  WrongPasswordError,
+} from '../../domain/errors/access-errors';
+import {
   InvalidProductFieldError,
   ProductNotFoundError,
   SubcategoryCategoryMismatchError,
@@ -16,6 +23,21 @@ import {
 export class TechnicalExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
+
+    if (
+      exception instanceof MissingJwtSecretError ||
+      exception instanceof UnknownUserError ||
+      exception instanceof WrongPasswordError ||
+      exception instanceof InvalidAccessTokenError
+    ) {
+      response.status(401).json({ message: exception.message });
+      return;
+    }
+
+    if (exception instanceof ManagerWriteForbiddenError) {
+      response.status(403).json({ message: exception.message });
+      return;
+    }
 
     if (exception instanceof ProductNotFoundError) {
       response.status(404).json({ message: exception.message });
