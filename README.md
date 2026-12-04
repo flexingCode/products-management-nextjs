@@ -121,7 +121,7 @@ curl -sG "http://localhost:3000/auth/login" \
 
 El otro usuario es `manager@prueba.local` / `Manager123!`.
 
-Los GET del catálogo (`/products`, `/products/:id`, `/categories`, `/categories/:categoryCode/subcategories`) exigen `Authorization: Bearer` y `X-Jwt-Secret`. Sin token, con un token malformado o firmado con otro secreto: 401. El manager puede leer.
+Los GET del catálogo (`/products`, `/products/:id`, `/categories`, `/categories/:categoryCode/subcategories`) exigen `Authorization: Bearer` y `X-Jwt-Secret`. Sin token, con un token malformado o firmado con otro secreto: 401. El manager puede leer. `GET /products` sin query sigue devolviendo todos los productos. Con `page` o `limit` responde `{ items, page, limit, total, totalPages }`.
 
 Crear, editar y borrar no usan Bearer. Leen `token` del body. El borrado también acepta `?token=` cuando no viene body. Ese token es el `accessToken`, no un valor fijo. Sin token o con un token inválido: 401. El rol `manager` en crear, editar o borrar: 403. El admin sí puede. `dev-token` ya no sirve.
 
@@ -157,8 +157,13 @@ TOKEN=$(curl -sG "http://localhost:3000/auth/login" \
   --data-urlencode "password=Admin123!" \
   -H "X-Jwt-Secret: prueba-jwt-secret" | python3 -c 'import json,sys; print(json.load(sys.stdin)["accessToken"])')
 
-# Listado
+# Listado completo. El formulario lo usa para revisar el UPC.
 curl -s http://localhost:3000/products \
+  -H "X-Jwt-Secret: prueba-jwt-secret" \
+  -H "Authorization: Bearer $TOKEN"
+
+# Listado paginado. page empieza en 1. limit por defecto es 20 y no pasa de 100.
+curl -s "http://localhost:3000/products?page=1&limit=20" \
   -H "X-Jwt-Secret: prueba-jwt-secret" \
   -H "Authorization: Bearer $TOKEN"
 
@@ -219,7 +224,7 @@ curl -s http://localhost:3000/categories/BEB/subcategories \
 
 Una segunda lectura de `GET /products` debe mostrar el alta y, después del borrado, ya no debe incluirlo. Editar el producto 9 conservando `731135748917` no choca con el 101. Cambiar otro producto a ese código sí responde 400.
 
-En el frontend (`http://localhost:3001/productos`): el listado muestra descripción, UPC, categoría, subcategoría y las dos fechas. El formulario pide categoría y subcategoría a la API; al cambiar la categoría se limpia la subcategoría y solo ofrece las de esa categoría. Antes de enviar baja el listado y, si el UPC ya está en otro producto, no llama a la API. Eliminar pide confirmación y la fila desaparece.
+En el frontend (`http://localhost:3001/productos`): el listado muestra descripción, UPC, categoría, subcategoría y las dos fechas, de 20 en 20. Anterior y Siguiente cambian de página. El formulario pide categoría y subcategoría a la API; al cambiar la categoría se limpia la subcategoría y solo ofrece las de esa categoría. Antes de enviar baja el listado completo y, si el UPC ya está en otro producto, no llama a la API. Eliminar pide confirmación y la fila desaparece.
 
 Un error no previsto responde 500 con `message` (el mensaje técnico) y `detail` (la pila).
 
