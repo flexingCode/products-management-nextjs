@@ -58,9 +58,13 @@ describe('login and access token', () => {
       password: manager.password,
       secret: 'secreto',
     });
+    const header = JSON.parse(
+      Buffer.from(accessToken.split('.')[0] ?? '', 'base64url').toString(),
+    ) as { alg?: string };
     const payload = JSON.parse(
       Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString(),
     ) as { username: string; role: string; exp?: number };
+    expect(header.alg).toBe('HS256');
     expect(payload).toEqual({
       username: manager.email,
       role: 'manager',
@@ -90,6 +94,40 @@ describe('login and access token', () => {
       password: admin.password,
       secret: 'secreto',
     });
+    const payload = JSON.parse(
+      Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString(),
+    ) as { role: string; exp?: number };
+    expect(payload.role).toBe('admin');
+    expect(payload.exp).toBeUndefined();
     expect(authorize.write(accessToken, 'secreto').role).toBe('admin');
+    expect(authorize.write(accessToken, 'secreto').role).toBe('admin');
+    expect(authorize.write(accessToken, 'secreto').role).toBe('admin');
+  });
+
+  it('blocks a manager from creating, editing, and deleting', async () => {
+    const { accessToken } = await login.execute({
+      username: manager.email,
+      password: manager.password,
+      secret: 'secreto',
+    });
+    expect(() => authorize.write(accessToken, 'secreto')).toThrow(
+      ManagerWriteForbiddenError,
+    );
+    expect(() => authorize.write(accessToken, 'secreto')).toThrow(
+      ManagerWriteForbiddenError,
+    );
+    expect(() => authorize.write(accessToken, 'secreto')).toThrow(
+      ManagerWriteForbiddenError,
+    );
+    expect(authorize.read(accessToken, 'secreto').role).toBe('manager');
+  });
+
+  it('rejects a malformed token for reading and writing', () => {
+    expect(() => authorize.read('no-es-un-jwt', 'secreto')).toThrow(
+      InvalidAccessTokenError,
+    );
+    expect(() => authorize.write('no-es-un-jwt', 'secreto')).toThrow(
+      InvalidAccessTokenError,
+    );
   });
 });

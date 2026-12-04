@@ -84,7 +84,40 @@ const valid = {
   modifiedBy: 'ana',
 };
 
+const requiredFields = ['upcCode', 'categoryCode', 'subCategoryCode'] as const;
+
 describe('product write rules', () => {
+  it.each(requiredFields)(
+    'rejects a missing %s when creating',
+    async (field) => {
+      const useCase = new CreateProductUseCase(new MemoryProducts(), categories);
+      const error = await useCase
+        .execute({ ...valid, [field]: ' ' })
+        .then(() => {
+          throw new Error('the create should have failed');
+        })
+        .catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(InvalidProductFieldError);
+      expect((error as InvalidProductFieldError).field).toBe(field);
+    },
+  );
+
+  it.each(requiredFields)(
+    'rejects a missing %s when editing',
+    async (field) => {
+      const products = new MemoryProducts([view(1, '111111111111')]);
+      const useCase = new UpdateProductUseCase(products, categories);
+      const error = await useCase
+        .execute(1, { ...valid, upcCode: '111111111111', [field]: '' })
+        .then(() => {
+          throw new Error('the update should have failed');
+        })
+        .catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(InvalidProductFieldError);
+      expect((error as InvalidProductFieldError).field).toBe(field);
+    },
+  );
+
   it('rejects a missing required field', async () => {
     const useCase = new CreateProductUseCase(new MemoryProducts(), categories);
     await expect(
@@ -96,6 +129,19 @@ describe('product write rules', () => {
     const useCase = new CreateProductUseCase(new MemoryProducts(), categories);
     await expect(
       useCase.execute({ ...valid, subCategoryCode: 'LAC-LEC' }),
+    ).rejects.toBeInstanceOf(SubcategoryCategoryMismatchError);
+  });
+
+  it('rejects a subcategory from another category when editing', async () => {
+    const products = new MemoryProducts([view(1, '111111111111')]);
+    const useCase = new UpdateProductUseCase(products, categories);
+    await expect(
+      useCase.execute(1, {
+        ...valid,
+        upcCode: '111111111111',
+        categoryCode: 'BEB',
+        subCategoryCode: 'LAC-LEC',
+      }),
     ).rejects.toBeInstanceOf(SubcategoryCategoryMismatchError);
   });
 
@@ -117,6 +163,30 @@ describe('product write rules', () => {
     });
     expect(saved.upcDescription).toBe('Sigue el mismo código');
     expect(saved.upcCode).toBe('731135748917');
+  });
+
+  it('rejects a code change onto another product, including a loaded duplicate', async () => {
+    const products = new MemoryProducts([
+      view(1, '111111111111'),
+      view(9, '731135748917'),
+      view(101, '731135748917'),
+    ]);
+    const update = new UpdateProductUseCase(products, categories);
+
+    await expect(
+      update.execute(1, { ...valid, upcCode: '731135748917' }),
+    ).rejects.toBeInstanceOf(UpcAlreadyExistsError);
+    await expect(
+      update.execute(9, { ...valid, upcCode: '111111111111' }),
+    ).rejects.toBeInstanceOf(UpcAlreadyExistsError);
+
+    const moved = await update.execute(1, {
+      ...valid,
+      upcCode: '222222222222',
+    });
+    expect(moved.upcCode).toBe('222222222222');
+    expect(products.rows.get(9)?.upcCode).toBe('731135748917');
+    expect(products.rows.get(101)?.upcCode).toBe('731135748917');
   });
 });
 
