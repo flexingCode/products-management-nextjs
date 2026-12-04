@@ -11,12 +11,13 @@ export default function HomePage() {
         Catálogo de productos UPC
       </h1>
       <p className="max-w-xl text-lg text-zinc-600">
-        El listado, el alta, la edición y el borrado de productos ya están
-        disponibles. El login todavía no.
+        Entra con tu usuario para ver el catálogo. El alta, la edición y el
+        borrado siguen en pantalla para todos; la API decide quién puede
+        escribir.
       </p>
       <div className="flex items-center gap-4">
-        <Link href="/productos" className="underline">
-          Ver productos
+        <Link href="/login" className="underline">
+          Iniciar sesión
         </Link>
         <Button label="Esqueleto listo" />
       </div>

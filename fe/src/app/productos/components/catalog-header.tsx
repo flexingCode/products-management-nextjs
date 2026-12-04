@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoutButton } from "./logout-button";
 
 type CatalogHeaderProps = {
   title: string;
@@ -15,6 +16,7 @@ export function CatalogHeader({ title }: CatalogHeaderProps) {
         <Link href="/productos/nuevo" className="underline">
           Nuevo
         </Link>
+        <LogoutButton />
       </nav>
     </header>
   );
