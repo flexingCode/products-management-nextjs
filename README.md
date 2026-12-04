@@ -1,6 +1,6 @@
 # Prueba técnica — Catálogo de productos UPC
 
-Monorepo de la prueba. La carga inicial (HU-01), el CRUD de productos (HU-02) y el login JWT (HU-03) están en el backend y en el frontend. Todavía no se ocultan los botones del manager ni hay una pantalla especial de roles (HU-04).
+Monorepo de la prueba. La carga inicial (HU-01), el CRUD (HU-02), el login JWT (HU-03) y la consulta del manager (HU-04) están en el backend y en el frontend.
 
 ## Estructura
 
@@ -10,7 +10,7 @@ Monorepo de la prueba. La carga inicial (HU-01), el CRUD de productos (HU-02) y 
 | `be/` | NestJS y TypeScript. API del catálogo. |
 | `data/productos.csv` | CSV entregado. Lo carga `npm run load`. |
 | `docker-compose.yml` | PostgreSQL entregado, sin cambios. |
-| `ia/` | Cómo se usó IA en el esqueleto, la carga, el CRUD y el login. |
+| `ia/` | Cómo se usó IA en el esqueleto, la carga, el CRUD, el login y la consulta. |
 
 ## Base de datos
 
@@ -90,7 +90,15 @@ Los GET del catálogo (`/products`, `/products/:id`, `/categories`, `/categories
 
 Crear, editar y borrar no usan Bearer. Leen `token` del body. El borrado también acepta `?token=` cuando no viene body. Ese token es el `accessToken`, no un valor fijo. Sin token o con un token inválido: 401. El rol `manager` en crear, editar o borrar: 403. El admin sí puede. `dev-token` ya no sirve.
 
-En el frontend el secreto no se pide en el formulario: sale de `NEXT_PUBLIC_JWT_SECRET` y viaja en `X-Jwt-Secret` en todas las peticiones, incluido el login. Al entrar, `accessToken` se guarda en `localStorage`. Salir lo borra y vuelve a `/login`. Sin token, las pantallas de productos redirigen al login. Los botones de alta, edición y borrado siguen visibles para el manager; la API responde 403.
+En el frontend el secreto no se pide en el formulario: sale de `NEXT_PUBLIC_JWT_SECRET` y viaja en `X-Jwt-Secret` en todas las peticiones, incluido el login. Al entrar, `accessToken` se guarda en `localStorage`. Salir lo borra y vuelve a `/login`. Sin token, las pantallas de productos redirigen al login.
+
+## Consulta del manager
+
+El rol se lee del claim `role` del `accessToken` que ya está en `localStorage`. No hay un endpoint nuevo para eso.
+
+Con rol `manager` el listado muestra descripción, UPC, categoría, subcategoría, alta y modificación, y el detalle muestra todos los campos. No se renderizan alta, edición ni borrado: ni el enlace Nuevo, ni Editar, ni Eliminar, ni el formulario si se abre la ruta a mano. No quedan ocultos con CSS.
+
+Con rol `admin` esas acciones siguen en la pantalla y funcionan. La API sigue respondiendo 403 si un manager intenta escribir.
 
 ## CRUD de productos
 
