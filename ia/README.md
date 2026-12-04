@@ -1,6 +1,6 @@
-# Uso de IA — esqueleto
+# Uso de IA
 
-Cursor (agente en la nube, modelo Grok 4.7) armó este esqueleto. No implementó historias de usuario.
+Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto y, después, la carga inicial (HU-01).
 
 ## Qué se aceptó
 
@@ -30,3 +30,27 @@ Cursor (agente en la nube, modelo Grok 4.7) armó este esqueleto. No implementó
 - Un repositorio git dentro de `fe/` o `be/`: el historial es uno solo, en la raíz.
 - Subir la rama o agregar un remoto: las instrucciones lo prohíben.
 - `AGENTS.md` de create-next-app: las reglas de este repo viven en `.cursor/skills/`.
+
+## HU-01 — carga inicial
+
+### Qué se aceptó
+
+- El modelo pedido: categorías, subcategorías, productos y usuarios, con TypeORM solo en `infrastructure`.
+- Upsert por id. El UPC no es único. Los ids 9 y 101 se conservan.
+- Contraseñas en texto plano y los dos usuarios del enunciado.
+- Comando `npm run load`, sin `POST /load`.
+- La rama `feature/carga-inicial` no se mezcló a `main`: en esta máquina no hay Docker, y la prueba contra PostgreSQL era la condición para el merge.
+
+### Qué se cambió
+
+- El CSV trae más suciedad que el id 2 y el UPC repetido. Para no perder ids y aun así usar `bigint` y `timestamptz`, el lector normaliza antes de llegar al dominio. El detalle está en los supuestos del README.
+- El id 50 también está repetido, con dos productos distintos. Gana la última fila, por la misma regla de upsert.
+- `date_added` admite NULL solo para el 30 de febrero del id 115.
+
+### Qué se descartó y por qué
+
+- Un índice único en `upc_code`: borraría una fila oficial.
+- Hashear las contraseñas: el enunciado pide leerlas en la base.
+- Omitir filas sucias o inventar el 2 de marzo para el 30 de febrero.
+- CRUD, login, pantallas y endpoints de productos: no son esta historia.
+- Dar por buena una prueba SQL que no se ejecutó. No hay `docker` ni socket de Docker. La carga quedó cubierta por pruebas en memoria (6 categorías, 19 subcategorías, 118 productos, y la segunda pasada no crece), no contra Postgres.
