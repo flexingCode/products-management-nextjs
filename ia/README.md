@@ -1,6 +1,6 @@
 # Uso de IA
 
-Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto y, después, la carga inicial (HU-01).
+Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01) y el CRUD de productos (HU-02).
 
 ## Qué se aceptó
 
@@ -53,4 +53,36 @@ Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto y, después, la c
 - Hashear las contraseñas: el enunciado pide leerlas en la base.
 - Omitir filas sucias o inventar el 2 de marzo para el 30 de febrero.
 - CRUD, login, pantallas y endpoints de productos: no son esta historia.
-- Dar por buena una prueba SQL que no se ejecutó. No hay `docker` ni socket de Docker. La carga quedó cubierta por pruebas en memoria (6 categorías, 19 subcategorías, 118 productos, y la segunda pasada no crece), no contra Postgres.
+- Dar por buena una prueba SQL que no se ejecutó. En ese momento no había `docker` ni socket de Docker. La carga quedó cubierta por pruebas en memoria (6 categorías, 19 subcategorías, 118 productos, y la segunda pasada no crece), no contra Postgres.
+
+Esa prueba contra Postgres se hizo después, sin cambiar las reglas del CSV. La rama se mezcló en `c8f9eba`.
+
+## HU-02 — CRUD de productos
+
+### Qué se aceptó
+
+- API en el puerto 3000 y pantallas en el 3001, sin login ni `Authorization`.
+- `token` en el body de crear, editar y borrar. También `?token=` en el borrado. No se valida.
+- En el front el valor fijo es `dev-token`. No se guarda como sesión.
+- Unicidad del UPC solo al crear y al cambiar el código. Los ids 9 y 101 siguen compartiendo `731135748917`.
+- La subcategoría tiene que pertenecer a la categoría. Al cambiar la categoría en el formulario se limpia la subcategoría (HU-E3 queda cubierto aquí).
+- Fechas tal como vienen, en UTC ISO 8601. Un error no previsto responde con el mensaje y la pila.
+- Páginas de servidor para el marco de cada ruta. El listado, el formulario y el detalle son cliente porque tienen estado y eventos. No se usó Zustand: el listado vive en el hook de la ruta.
+
+### Qué se cambió
+
+- El listado incluye `id`. Sin eso el front no puede abrir el detalle. El CSV no trae nombres de categoría, así que se muestran los códigos.
+- El id de un alta es `MAX(id) + 1`. El encargo no decía quién lo asigna.
+- `upc_code` sigue en `bigint`. Doce dígitos se exigen en el alta y en la edición, y se guarda el entero sin ceros a la izquierda. Por eso `010433218194` choca con los ids 102 y 103.
+- Una fecha ausente se guarda NULL. Una fecha presente que no es UTC ISO 8601 con `Z` responde 400.
+- Una categoría desconocida devuelve subcategorías vacías, no 404. Un id que no es numérico responde 404, igual que un id que no existe.
+- El código de subcategoría vacío que dejó la carga (id 114) no se puede usar en un alta: el campo es obligatorio.
+- Next 16 con `cacheComponents` no deja leer `params` ni `new Date()` durante el prerender. Las páginas dinámicas leen `params` dentro de `Suspense`, y la fecha por defecto se asigna en el efecto del formulario.
+- El borrado del front manda el token en el body y en la query, con `fetch`.
+
+### Qué se descartó y por qué
+
+- Validar el token o exigir `Authorization`: el CRUD no se podría probar, y el login es otra historia.
+- Un índice único en `upc_code`: los ids 9 y 101 no entrarían.
+- Guardar `dev-token` en `localStorage` o en Zustand: no es una sesión.
+- Login, JWT, roles y logout.
