@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { useCanWrite } from "../hooks/use-access-role";
 import { useProductList } from "../hooks/use-product-list";
 
 export function ProductList() {
   const { products, error, loading, remove } = useProductList();
+  const canWrite = useCanWrite();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -57,35 +59,39 @@ export function ProductList() {
                     <Link href={`/productos/${product.id}`} className="underline">
                       Ver
                     </Link>
-                    <Link
-                      href={`/productos/${product.id}/editar`}
-                      className="underline"
-                    >
-                      Editar
-                    </Link>
-                    {pendingId === product.id ? (
+                    {canWrite ? (
                       <>
-                        <Button
-                          label="Confirmar"
-                          onClick={() => void confirmDelete(product.id)}
-                        />
-                        <button
-                          type="button"
-                          className="text-sm underline"
-                          onClick={() => setPendingId(null)}
+                        <Link
+                          href={`/productos/${product.id}/editar`}
+                          className="underline"
                         >
-                          Cancelar
-                        </button>
+                          Editar
+                        </Link>
+                        {pendingId === product.id ? (
+                          <>
+                            <Button
+                              label="Confirmar"
+                              onClick={() => void confirmDelete(product.id)}
+                            />
+                            <button
+                              type="button"
+                              className="text-sm underline"
+                              onClick={() => setPendingId(null)}
+                            >
+                              Cancelar
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="text-sm underline"
+                            onClick={() => setPendingId(product.id)}
+                          >
+                            Eliminar
+                          </button>
+                        )}
                       </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="text-sm underline"
-                        onClick={() => setPendingId(product.id)}
-                      >
-                        Eliminar
-                      </button>
-                    )}
+                    ) : null}
                   </div>
                 </td>
               </tr>

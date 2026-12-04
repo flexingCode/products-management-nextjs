@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { readAccessToken } from "@/services/session";
+import { readAccessRole, readAccessToken } from "@/services/session";
+import { AccessRoleContext } from "../hooks/use-access-role";
 
 type RequireSessionProps = {
   children: ReactNode;
@@ -11,12 +12,14 @@ type RequireSessionProps = {
 export function RequireSession({ children }: RequireSessionProps) {
   const router = useRouter();
   const [allowed, setAllowed] = useState(false);
+  const [role, setRole] = useState<ReturnType<typeof readAccessRole>>(null);
 
   useEffect(() => {
     if (!readAccessToken()) {
       router.replace("/login");
       return;
     }
+    setRole(readAccessRole());
     setAllowed(true);
   }, [router]);
 
@@ -24,5 +27,7 @@ export function RequireSession({ children }: RequireSessionProps) {
     return <p className="text-zinc-600">Redirigiendo al login…</p>;
   }
 
-  return children;
+  return (
+    <AccessRoleContext.Provider value={role}>{children}</AccessRoleContext.Provider>
+  );
 }

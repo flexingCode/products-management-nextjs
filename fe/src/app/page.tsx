@@ -11,9 +11,8 @@ export default function HomePage() {
         Catálogo de productos UPC
       </h1>
       <p className="max-w-xl text-lg text-zinc-600">
-        Entra con tu usuario para ver el catálogo. El alta, la edición y el
-        borrado siguen en pantalla para todos; la API decide quién puede
-        escribir.
+        Entra con tu usuario para ver el catálogo. El administrador puede crear,
+        editar y eliminar. Quien consulta solo ve el listado y el detalle.
       </p>
       <div className="flex items-center gap-4">
         <Link href="/login" className="underline">
