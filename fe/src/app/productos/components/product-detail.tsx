@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { useCanWrite } from "../hooks/use-access-role";
 import { useProductDetail } from "../hooks/use-product-detail";
 
 type ProductDetailViewProps = {
@@ -13,6 +14,7 @@ type ProductDetailViewProps = {
 export function ProductDetailView({ id }: ProductDetailViewProps) {
   const router = useRouter();
   const { product, error, remove } = useProductDetail(id);
+  const canWrite = useCanWrite();
   const [confirming, setConfirming] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -58,32 +60,39 @@ export function ProductDetailView({ id }: ProductDetailViewProps) {
           </div>
         ))}
       </dl>
-      {deleteError ? <p className="text-red-700">{deleteError}</p> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/productos/${product.id}/editar`} className="text-sm underline">
-          Editar
-        </Link>
-        {confirming ? (
-          <>
-            <Button label="Confirmar eliminación" onClick={() => void confirmDelete()} />
-            <button
-              type="button"
-              className="text-sm underline"
-              onClick={() => setConfirming(false)}
-            >
-              Cancelar
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="text-sm underline"
-            onClick={() => setConfirming(true)}
-          >
-            Eliminar
-          </button>
-        )}
-      </div>
+      {canWrite ? (
+        <>
+          {deleteError ? <p className="text-red-700">{deleteError}</p> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/productos/${product.id}/editar`} className="text-sm underline">
+              Editar
+            </Link>
+            {confirming ? (
+              <>
+                <Button
+                  label="Confirmar eliminación"
+                  onClick={() => void confirmDelete()}
+                />
+                <button
+                  type="button"
+                  className="text-sm underline"
+                  onClick={() => setConfirming(false)}
+                >
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="text-sm underline"
+                onClick={() => setConfirming(true)}
+              >
+                Eliminar
+              </button>
+            )}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

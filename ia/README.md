@@ -1,6 +1,6 @@
 # Uso de IA
 
-Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02) y el login JWT (HU-03).
+Cursor (agente en la nube, modelo Grok 4.7) armó el esqueleto, la carga inicial (HU-01), el CRUD de productos (HU-02), el login JWT (HU-03) y la consulta del manager (HU-04).
 
 ## Qué se aceptó
 
@@ -113,3 +113,25 @@ Esa prueba contra Postgres se hizo después, sin cambiar las reglas del CSV. La 
 - `exp`, refresh token y guardar el secreto en el formulario.
 - Ocultar alta, edición o borrado cuando el rol es manager, y una pantalla distinta por rol. Eso es HU-04.
 - Hashear la contraseña. Sigue en texto plano.
+
+## HU-04 — consulta del manager
+
+### Qué se aceptó
+
+- El rol sale del claim `role` del `accessToken` guardado en `localStorage`. No se agregó un endpoint.
+- El manager ve el listado y el detalle completo.
+- Alta, edición y borrado no se renderizan para ese rol, en el listado, en el detalle ni en las rutas del formulario. No se esconden solo con CSS.
+- El admin sigue viendo esas acciones y puede usarlas.
+- Sin token, la redirección a `/login` se mantiene.
+- El 403 de la API no se reescribió.
+
+### Qué se cambió
+
+- El rol se conoce antes de pintar el catálogo, para no mostrar los controles de escritura en el primer render del manager.
+- Si un manager abre `/productos/nuevo` o `/productos/:id/editar`, la página no pinta el formulario y vuelve al listado.
+
+### Qué se descartó y por qué
+
+- Un endpoint de perfil o de rol: el payload del JWT ya trae `role`.
+- Ocultar los controles con `hidden` o clases: seguirían en el HTML.
+- Tests nuevos de Jest o un `/health`. No son esta historia.
